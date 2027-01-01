@@ -233,14 +233,14 @@ h1{font-size:54px;font-weight:800;letter-spacing:.01em;line-height:1;color:#fff;
       var o=ctx.createOscillator(),g=ctx.createGain();
       o.type="sine"; o.frequency.setValueAtTime(150,t);
       o.frequency.exponentialRampToValueAtTime(46,t+.13);
-      g.gain.setValueAtTime(.85,t); g.gain.exponentialRampToValueAtTime(.0001,t+.24);
+      g.gain.setValueAtTime(.32,t); g.gain.exponentialRampToValueAtTime(.0001,t+.24);
       o.connect(g); g.connect(master); o.start(t); o.stop(t+.26);
     }
     function bass(freq,t,dur){
       var o=ctx.createOscillator(),g=ctx.createGain(),f=ctx.createBiquadFilter();
       o.type="triangle"; o.frequency.value=freq;
       f.type="lowpass"; f.frequency.value=950;
-      g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.34,t+.02);
+      g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.20,t+.03);
       g.gain.exponentialRampToValueAtTime(.0001,t+dur);
       o.connect(f); f.connect(g); g.connect(master); o.start(t); o.stop(t+dur+.02);
     }
@@ -249,63 +249,74 @@ h1{font-size:54px;font-weight:800;letter-spacing:.01em;line-height:1;color:#fff;
         [1,2].forEach(function(mult){
           var o=ctx.createOscillator(),g=ctx.createGain(),f=ctx.createBiquadFilter();
           o.type=mult===1?"square":"triangle"; o.frequency.value=freq*mult; o.detune.value=(idx-1.5)*3;
-          f.type="lowpass"; f.frequency.value=3400;
-          var peak=mult===1?.045:.02;
+          f.type="lowpass"; f.frequency.value=2100;
+          var peak=mult===1?.028:.012;
           g.gain.setValueAtTime(0,t+idx*.018);
           g.gain.linearRampToValueAtTime(peak,t+idx*.018+.035);
-          g.gain.exponentialRampToValueAtTime(.0001,t+.48);
+          g.gain.exponentialRampToValueAtTime(.0001,t+.95);
           o.connect(f); f.connect(g); g.connect(master); g.connect(verb);
-          o.start(t+idx*.012); o.stop(t+.55);
+          o.start(t+idx*.012); o.stop(t+1.0);
         });
       });
     }
     function lead(freq,t,dur){
-      // bright pluck lead: square + octave sparkle, short and bouncy
-      var o=ctx.createOscillator(),oct=ctx.createOscillator(),g=ctx.createGain(),f=ctx.createBiquadFilter();
-      o.type="square"; oct.type="sine";
-      o.frequency.value=freq; oct.frequency.value=freq*2;
-      f.type="lowpass"; f.frequency.setValueAtTime(5600,t);
-      f.frequency.exponentialRampToValueAtTime(1800,t+dur);
+      // cute soft humming: sine voice + gentle formants, vibrato, legato glide
+      var o=ctx.createOscillator(), sub=ctx.createOscillator(), g=ctx.createGain();
+      o.type="sine"; sub.type="triangle";
+      o.frequency.setValueAtTime(freq*0.985,t);
+      o.frequency.exponentialRampToValueAtTime(freq,t+Math.min(.18,dur*.35));
+      sub.frequency.value=freq/2;
+      var vib=ctx.createOscillator(), vibGain=ctx.createGain();
+      vib.frequency.value=5.2; vibGain.gain.setValueAtTime(0,t);
+      vibGain.gain.linearRampToValueAtTime(freq*0.006,t+dur*.6);
+      vib.connect(vibGain); vibGain.connect(o.frequency);
+      var f1=ctx.createBiquadFilter(); f1.type="bandpass"; f1.frequency.value=620; f1.Q.value=1.1;
+      var f2=ctx.createBiquadFilter(); f2.type="bandpass"; f2.frequency.value=1150; f2.Q.value=2.2;
+      var g1=ctx.createGain(); g1.gain.value=.9;
+      var g2=ctx.createGain(); g2.gain.value=.35;
+      var subGain=ctx.createGain(); subGain.gain.value=.12;
       g.gain.setValueAtTime(0,t);
-      g.gain.linearRampToValueAtTime(.11,t+.012);
-      g.gain.exponentialRampToValueAtTime(.0001,t+dur);
-      var octGain=ctx.createGain(); octGain.gain.value=.28;
-      o.connect(f); oct.connect(octGain); octGain.connect(f); f.connect(g);
+      g.gain.linearRampToValueAtTime(.16,t+.09);
+      g.gain.setValueAtTime(.16,t+Math.max(.1,dur-.14));
+      g.gain.linearRampToValueAtTime(0,t+dur);
+      o.connect(f1); f1.connect(g1); g1.connect(g);
+      o.connect(f2); f2.connect(g2); g2.connect(g);
+      sub.connect(subGain); subGain.connect(g);
       g.connect(master); g.connect(verb); g.connect(delay);
-      o.start(t); oct.start(t); o.stop(t+dur+.03); oct.stop(t+dur+.03);
+      o.start(t); sub.start(t); vib.start(t);
+      o.stop(t+dur+.05); sub.stop(t+dur+.05); vib.stop(t+dur+.05);
     }
-    // upbeat C-major loop: C - F - G - C, 100 BPM, no minor/sad chords
-    var roots=[65.41,87.31,98,65.41];
+    // cute warm humming loop: Cmaj7 - Fmaj7 - Am7(add9 feel) - G6, gentle 84 BPM
+    // major/warm voicings, long singable pentatonic hum, no sad minor lead
+    var roots=[65.41,87.31,110,98];
     var chords=[
-      [261.63,329.63,392,523.25], // C
-      [261.63,349.23,440,523.25], // F
-      [293.66,392,493.88,587.33], // G
-      [329.63,392,523.25,659.25]  // C lift
+      [261.63,329.63,392,493.88], // Cmaj7
+      [261.63,349.23,440,523.25], // Fmaj7
+      [329.63,392,493.88,587.33], // warm lift
+      [293.66,392,493.88,659.25]  // G6 sparkle
     ];
-    // bright major-pentatonic melody, eighth-note bounce (positions in 16ths)
     var melody=[
-      [[0,659.25,2],[2,783.99,2],[4,880,2],[6,783.99,2],[8,659.25,2],[10,587.33,2],[12,659.25,3],[15,783.99,1]],
-      [[0,880,2],[2,783.99,2],[4,659.25,2],[6,783.99,2],[8,1046.5,2],[10,880,2],[12,783.99,3],[15,659.25,1]],
-      [[0,783.99,2],[2,880,2],[4,987.77,2],[6,880,2],[8,783.99,2],[10,659.25,2],[12,587.33,3],[15,659.25,1]],
-      [[0,659.25,2],[2,783.99,2],[4,1046.5,2],[6,880,2],[8,783.99,2],[10,880,2],[12,1046.5,4]]
+      [[0,523.25,6],[6,587.33,4],[10,659.25,6]],
+      [[0,783.99,6],[6,659.25,4],[10,587.33,6]],
+      [[0,659.25,6],[6,783.99,4],[10,880,6]],
+      [[0,783.99,6],[6,659.25,4],[10,587.33,3],[13,523.25,3]]
     ];
-    var bpm=100, stepDur=60/bpm/4, step=0, nextTime=ctx.currentTime+.08;
+    var bpm=84, stepDur=60/bpm/4, step=0, nextTime=ctx.currentTime+.08;
     function scheduleStep(s,t){
       var bar=Math.floor(s/16)%4, pos=s%16;
-      if(pos===0||pos===6||pos===10) chord(chords[bar],t);
-      if(pos%2===0) bass(roots[bar]*(pos===6||pos===14?1.5:1),t,.22);
-      if(pos%4===0) kick(t); // four-on-the-floor
-      if(pos===14) kick(t);
-      if(pos===4||pos===12) noise(t,.13,"bandpass",2100,.3,1); // clap/snare
-      if(pos%2===0) noise(t,.03,"highpass",8000,pos%4===2?.1:.055,.7);
-      if(pos===14) noise(t,.12,"highpass",9000,.07,.7); // open hat lift
+      if(pos===0) chord(chords[bar],t);
+      if(pos===0||pos===8) bass(roots[bar],t,.55);
+      if(pos===4||pos===12) bass(roots[bar]*1.5,t,.35);
+      if(pos===0||pos===8) kick(t); // soft heartbeat, not club
+      if(pos%4===2) noise(t,.05,"highpass",9000,.018,.7); // tiny shaker
+      if(pos===12) noise(t,.09,"bandpass",3200,.025,1); // soft brush tap
       melody[bar].forEach(function(note){
-        if(note[0]===pos) lead(note[1],t,note[2]*stepDur*.95);
+        if(note[0]===pos) lead(note[1],t,note[2]*stepDur*1.02);
       });
     }
     setInterval(function(){
       while(nextTime<ctx.currentTime+.14){
-        scheduleStep(step,nextTime); // straight, energetic grid - no swing
+        scheduleStep(step,nextTime);
         nextTime+=stepDur; step++;
       }
     },27);
