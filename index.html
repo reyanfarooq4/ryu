@@ -115,6 +115,8 @@ h1{font-size:54px;font-weight:800;letter-spacing:.01em;line-height:1;color:#fff;
   <input id="volRange" type="range" min="0" max="100" value="55" aria-label="Volume level">
 </div>
 
+<audio id="track" src="soft.m4a" loop preload="auto"></audio>
+
 <section class="hero">
   <div class="hero-inner">
     <img class="avatar" src="avatar.jpg" alt="ryu">
@@ -197,138 +199,20 @@ h1{font-size:54px;font-weight:800;letter-spacing:.01em;line-height:1;color:#fff;
     localStorage.setItem("ryu-views",String(stored));
     document.getElementById("viewCount").textContent=(1337+stored).toLocaleString("en-IN");
   }catch(e){}
-  var ctx=null, master=null, muted=false;
+  var track=document.getElementById("track"), muted=false, started=false;
   var range=document.getElementById("volRange");
-  function startAudio(){
-    if(ctx){ if(ctx.state==="suspended") ctx.resume(); return; }
-    var AC=window.AudioContext||window.webkitAudioContext;
-    if(!AC) return;
-    ctx=new AC();
-    master=ctx.createGain(); master.gain.value=0;
-    var comp=ctx.createDynamicsCompressor();
-    comp.threshold.value=-18; comp.ratio.value=4;
-    master.connect(comp); comp.connect(ctx.destination);
-    // generated room reverb + dotted delay, so the lead feels sung in a space
-    var verb=ctx.createConvolver(), vlen=Math.floor(ctx.sampleRate*1.1), imp=ctx.createBuffer(2,vlen,ctx.sampleRate);
-    for(var ch=0;ch<2;ch++){var d=imp.getChannelData(ch);for(var i=0;i<vlen;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/vlen,2.6);}
-    verb.buffer=imp;
-    var verbGain=ctx.createGain(); verbGain.gain.value=.24;
-    verb.connect(verbGain); verbGain.connect(master);
-    var delay=ctx.createDelay(1); delay.delayTime.value=.3;
-    var fb=ctx.createGain(); fb.gain.value=.2;
-    var dFilter=ctx.createBiquadFilter(); dFilter.type="lowpass"; dFilter.frequency.value=3800;
-    delay.connect(dFilter); dFilter.connect(fb); fb.connect(delay);
-    var delayGain=ctx.createGain(); delayGain.gain.value=.18;
-    delay.connect(delayGain); delayGain.connect(master); delay.connect(verb);
-    var noiseBuf=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate), nd=noiseBuf.getChannelData(0);
-    for(var n=0;n<nd.length;n++)nd[n]=Math.random()*2-1;
-    function noise(t,dur,type,freq,gain,q){
-      var src=ctx.createBufferSource(); src.buffer=noiseBuf; src.loop=true;
-      var f=ctx.createBiquadFilter(); f.type=type; f.frequency.value=freq; f.Q.value=q||.8;
-      var g=ctx.createGain(); g.gain.setValueAtTime(gain,t);
-      g.gain.exponentialRampToValueAtTime(.0001,t+dur);
-      src.connect(f); f.connect(g); g.connect(master); src.start(t); src.stop(t+dur+.02);
-    }
-    function kick(t){
-      var o=ctx.createOscillator(),g=ctx.createGain();
-      o.type="sine"; o.frequency.setValueAtTime(150,t);
-      o.frequency.exponentialRampToValueAtTime(46,t+.13);
-      g.gain.setValueAtTime(.32,t); g.gain.exponentialRampToValueAtTime(.0001,t+.24);
-      o.connect(g); g.connect(master); o.start(t); o.stop(t+.26);
-    }
-    function bass(freq,t,dur){
-      var o=ctx.createOscillator(),g=ctx.createGain(),f=ctx.createBiquadFilter();
-      o.type="triangle"; o.frequency.value=freq;
-      f.type="lowpass"; f.frequency.value=950;
-      g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.20,t+.03);
-      g.gain.exponentialRampToValueAtTime(.0001,t+dur);
-      o.connect(f); f.connect(g); g.connect(master); o.start(t); o.stop(t+dur+.02);
-    }
-    function chord(notes,t){
-      notes.forEach(function(freq,idx){
-        [1,2].forEach(function(mult){
-          var o=ctx.createOscillator(),g=ctx.createGain(),f=ctx.createBiquadFilter();
-          o.type=mult===1?"square":"triangle"; o.frequency.value=freq*mult; o.detune.value=(idx-1.5)*3;
-          f.type="lowpass"; f.frequency.value=2100;
-          var peak=mult===1?.028:.012;
-          g.gain.setValueAtTime(0,t+idx*.018);
-          g.gain.linearRampToValueAtTime(peak,t+idx*.018+.035);
-          g.gain.exponentialRampToValueAtTime(.0001,t+.95);
-          o.connect(f); f.connect(g); g.connect(master); g.connect(verb);
-          o.start(t+idx*.012); o.stop(t+1.0);
-        });
-      });
-    }
-    function lead(freq,t,dur){
-      // cute soft humming: sine voice + gentle formants, vibrato, legato glide
-      var o=ctx.createOscillator(), sub=ctx.createOscillator(), g=ctx.createGain();
-      o.type="sine"; sub.type="triangle";
-      o.frequency.setValueAtTime(freq*0.985,t);
-      o.frequency.exponentialRampToValueAtTime(freq,t+Math.min(.18,dur*.35));
-      sub.frequency.value=freq/2;
-      var vib=ctx.createOscillator(), vibGain=ctx.createGain();
-      vib.frequency.value=5.2; vibGain.gain.setValueAtTime(0,t);
-      vibGain.gain.linearRampToValueAtTime(freq*0.006,t+dur*.6);
-      vib.connect(vibGain); vibGain.connect(o.frequency);
-      var f1=ctx.createBiquadFilter(); f1.type="bandpass"; f1.frequency.value=620; f1.Q.value=1.1;
-      var f2=ctx.createBiquadFilter(); f2.type="bandpass"; f2.frequency.value=1150; f2.Q.value=2.2;
-      var g1=ctx.createGain(); g1.gain.value=.9;
-      var g2=ctx.createGain(); g2.gain.value=.35;
-      var subGain=ctx.createGain(); subGain.gain.value=.12;
-      g.gain.setValueAtTime(0,t);
-      g.gain.linearRampToValueAtTime(.16,t+.09);
-      g.gain.setValueAtTime(.16,t+Math.max(.1,dur-.14));
-      g.gain.linearRampToValueAtTime(0,t+dur);
-      o.connect(f1); f1.connect(g1); g1.connect(g);
-      o.connect(f2); f2.connect(g2); g2.connect(g);
-      sub.connect(subGain); subGain.connect(g);
-      g.connect(master); g.connect(verb); g.connect(delay);
-      o.start(t); sub.start(t); vib.start(t);
-      o.stop(t+dur+.05); sub.stop(t+dur+.05); vib.stop(t+dur+.05);
-    }
-    // cute warm humming loop: Cmaj7 - Fmaj7 - Am7(add9 feel) - G6, gentle 84 BPM
-    // major/warm voicings, long singable pentatonic hum, no sad minor lead
-    var roots=[65.41,87.31,110,98];
-    var chords=[
-      [261.63,329.63,392,493.88], // Cmaj7
-      [261.63,349.23,440,523.25], // Fmaj7
-      [329.63,392,493.88,587.33], // warm lift
-      [293.66,392,493.88,659.25]  // G6 sparkle
-    ];
-    var melody=[
-      [[0,523.25,6],[6,587.33,4],[10,659.25,6]],
-      [[0,783.99,6],[6,659.25,4],[10,587.33,6]],
-      [[0,659.25,6],[6,783.99,4],[10,880,6]],
-      [[0,783.99,6],[6,659.25,4],[10,587.33,3],[13,523.25,3]]
-    ];
-    var bpm=84, stepDur=60/bpm/4, step=0, nextTime=ctx.currentTime+.08;
-    function scheduleStep(s,t){
-      var bar=Math.floor(s/16)%4, pos=s%16;
-      if(pos===0) chord(chords[bar],t);
-      if(pos===0||pos===8) bass(roots[bar],t,.55);
-      if(pos===4||pos===12) bass(roots[bar]*1.5,t,.35);
-      if(pos===0||pos===8) kick(t); // soft heartbeat, not club
-      if(pos%4===2) noise(t,.05,"highpass",9000,.018,.7); // tiny shaker
-      if(pos===12) noise(t,.09,"bandpass",3200,.025,1); // soft brush tap
-      melody[bar].forEach(function(note){
-        if(note[0]===pos) lead(note[1],t,note[2]*stepDur*1.02);
-      });
-    }
-    setInterval(function(){
-      while(nextTime<ctx.currentTime+.14){
-        scheduleStep(step,nextTime);
-        nextTime+=stepDur; step++;
-      }
-    },27);
-    applyVolume();
-  }
   function applyVolume(){
-    if(!ctx||!master) return;
-    var v=muted?0:(range.value/100)*0.85;
-    master.gain.cancelScheduledValues(ctx.currentTime);
-    master.gain.linearRampToValueAtTime(v,ctx.currentTime+1.2);
+    track.volume=muted?0:(range.value/100)*0.85;
+    track.muted=muted;
   }
-  range.addEventListener("input",function(){ muted=false; applyVolume(); });
+  function startAudio(){
+    applyVolume();
+    if(started) return;
+    started=true;
+    var playPromise=track.play();
+    if(playPromise&&playPromise.catch) playPromise.catch(function(){ started=false; });
+  }
+  range.addEventListener("input",function(){ muted=false; document.getElementById("mute").style.opacity="1"; applyVolume(); });
   document.getElementById("mute").addEventListener("click",function(){
     muted=!muted; applyVolume(); this.style.opacity=muted?".45":"1";
   });
