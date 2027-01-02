@@ -246,6 +246,11 @@ h1{font-size:54px;font-weight:800;letter-spacing:.01em;line-height:1;color:#fff;
   .portrait-wrap::after{inset:0;border-radius:20px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
   .portrait-wrap .avatar{border-radius:0;box-shadow:none}
   body.instant .portrait-wrap .avatar{animation:none!important;transform:none!important;opacity:1!important}
+
+  /* projects are display-only, not clickable */
+  .projects .project-row{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:15px 16px;border:1px solid rgba(255,255,255,.08);border-radius:14px;background:rgba(255,255,255,.025);cursor:default}
+  .projects .project-row .name{font-size:16px;font-weight:700;color:#f0f0f2}
+  .projects .project-row .desc{font-size:13px;color:#8b8b90;text-align:right}
 </style>
 </head>
 <body>
@@ -267,7 +272,7 @@ h1{font-size:54px;font-weight:800;letter-spacing:.01em;line-height:1;color:#fff;
   <button id="mute" aria-label="Mute or unmute">
     <svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>
   </button>
-  <input id="volRange" type="range" min="0" max="100" value="100" aria-label="Volume level">
+  <input id="volRange" type="range" min="0" max="100" value="18" aria-label="Volume level">
 </div>
 
 <audio id="track" src="song.m4a" loop preload="auto"></audio>
@@ -315,11 +320,11 @@ h1{font-size:54px;font-weight:800;letter-spacing:.01em;line-height:1;color:#fff;
   </section>
   <section class="panel"><h2>projects</h2>
     <div class="projects">
-      <a href="https://reyanfarooq4.github.io/kashmir-travel/" target="_blank" rel="noopener"><span class="name">Wadi</span><span class="desc">plan Kashmir in minutes</span></a>
-      <a href="https://reyanfarooq4.github.io/sneaker-store/" target="_blank" rel="noopener"><span class="name">STRIDE</span><span class="desc">3D sneaker store</span></a>
-      <a href="https://reyanfarooq4.github.io/nexora-digital/" target="_blank" rel="noopener"><span class="name">Nexora Digital</span><span class="desc">my agency</span></a>
-      <a href="https://reyanfarooq4.github.io/little-persia/" target="_blank" rel="noopener"><span class="name">Little Persia</span><span class="desc">Persian dining, reimagined</span></a>
-      <a href="https://reyanfarooq4.github.io/lucky-enterprises/" target="_blank" rel="noopener"><span class="name">Lucky Enterprises</span><span class="desc">print shop, online</span></a>
+      <div class="project-row"><span class="name">Wadi</span><span class="desc">plan Kashmir in minutes</span></div>
+      <div class="project-row"><span class="name">STRIDE</span><span class="desc">3D sneaker store</span></div>
+      <div class="project-row"><span class="name">Nexora Digital</span><span class="desc">my agency</span></div>
+      <div class="project-row"><span class="name">Little Persia</span><span class="desc">Persian dining, reimagined</span></div>
+      <div class="project-row"><span class="name">Lucky Enterprises</span><span class="desc">print shop, online</span></div>
     </div>
   </section>
   <section class="panel"><h2>toolkit</h2>
